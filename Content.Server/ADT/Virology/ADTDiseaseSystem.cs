@@ -342,7 +342,7 @@ public sealed partial class ADTDiseaseSystem : EntitySystem
 
     public bool CanContractDisease(EntityUid uid, ADTDisease disease, ADTDiseasePrototype proto)
     {
-        if (TryComp<ADTVirusImmuneComponent>(uid, out var immune))
+        if (TryComp<ADTVirusImmuneComponent>(uid, out var immune) && !immune.Exceptions.Contains(proto.ID))
         {
             if (immune.Absolute || !proto.IgnoreImmunity)
                 return false;
