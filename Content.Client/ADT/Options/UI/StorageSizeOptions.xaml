@@ -1,0 +1,13 @@
+<ui:StorageSizeOptions xmlns="https://spacestation14.io"
+                       xmlns:ui="clr-namespace:Content.Client.ADT.Options.UI"
+                       xmlns:options="clr-namespace:Content.Client.Options.UI"
+                       Margin="24 4 8 8">
+    <BoxContainer Orientation="Horizontal" SeparationOverride="16">
+        <ui:StorageSizePreview Name="Preview" VerticalAlignment="Center" />
+        <BoxContainer Orientation="Vertical" HorizontalExpand="True" VerticalAlignment="Center">
+            <options:OptionSlider Name="ColumnsSlider" Title="{Loc 'ui-options-compact-storage-columns'}" />
+            <options:OptionSlider Name="RowsSlider" Title="{Loc 'ui-options-compact-storage-rows'}" />
+            <Label Text="{Loc 'ui-options-compact-storage-scroll'}" StyleClasses="LabelSubText" />
+        </BoxContainer>
+    </BoxContainer>
+</ui:StorageSizeOptions>
