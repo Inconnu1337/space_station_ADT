@@ -105,6 +105,11 @@ public sealed partial class ADTDisease
         return GetId() == other.GetId();
     }
 
+    public bool ConflictsWith(ADTDisease other)
+    {
+        return IsAdvance && other.IsAdvance;
+    }
+
     public ADTDisease Copy()
     {
         return new ADTDisease
