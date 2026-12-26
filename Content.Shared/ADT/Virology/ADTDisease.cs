@@ -83,6 +83,9 @@ public sealed partial class ADTDisease
     public List<ADTSymptomState>? SymptomStates;
 
     [NonSerialized]
+    public ADTLoyaltyState? Loyalty;
+
+    [NonSerialized]
     public TimeSpan NextStageTime;
 
     public bool IsAdvance => Symptoms.Count > 0;
