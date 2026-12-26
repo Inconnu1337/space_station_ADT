@@ -9,7 +9,7 @@ public sealed partial class StorageWindow
 {
     private const int LargeStorageRows = 7;
     private const int PieceClipMargin = 2048;
-    private const string ExpandTexturePath = "/Textures/ADT/Interface/Storage/expand.png";
+    public const string ExpandTexturePath = "/Textures/ADT/Interface/Storage/expand.png";
     private const string CollapseTexturePath = "/Textures/ADT/Interface/Storage/collapse.png";
 
     private const float SidebarWidth = 32f;
@@ -57,8 +57,8 @@ public sealed partial class StorageWindow
 
     private void SetupScrollBar(ScrollBar bar)
     {
+        bar.MouseFilter = MouseFilterMode.Stop;
         bar.OnValueChanged += _ => UpdateScrollOffset();
-        bar.OnKeyBindDown += args => args.Handle();
     }
 
     private void UpdateScrollOffset()
@@ -68,7 +68,7 @@ public sealed partial class StorageWindow
             (int) MathF.Round(_verticalScroll.Value)));
     }
 
-    private static void SetScrollRange(ScrollBar bar, int visible, int total)
+    public static void SetScrollRange(ScrollBar bar, int visible, int total)
     {
         bar.Visible = visible < total;
         bar.Page = 0f;

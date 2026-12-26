@@ -51,7 +51,10 @@ public sealed partial class ADTCCVars
         CVarDef.Create("hud.legacy_midi_menu", false, CVar.ARCHIVE | CVar.CLIENTONLY);
 
     public static readonly CVarDef<bool> CompactLargeStorage =
-        CVarDef.Create("hud.compact_large_storage", true, CVar.ARCHIVE | CVar.CLIENTONLY);
+        CVarDef.Create("hud.compact_large_storage", false, CVar.ARCHIVE | CVar.CLIENTONLY);
+
+    public static readonly CVarDef<bool> CompactStorageFullWidth =
+        CVarDef.Create("hud.compact_storage_full_width", false, CVar.ARCHIVE | CVar.CLIENTONLY);
 
     public static readonly CVarDef<int> CompactStorageColumns =
         CVarDef.Create("hud.compact_storage_columns", 10, CVar.ARCHIVE | CVar.CLIENTONLY);

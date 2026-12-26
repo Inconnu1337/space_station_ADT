@@ -1,76 +1,125 @@
 using System.Numerics;
+using Content.Client.UserInterface.Systems.Storage;
+using Content.Client.UserInterface.Systems.Storage.Controls;
 using Robust.Client.Graphics;
 using Robust.Client.UserInterface;
+using Robust.Client.UserInterface.Controls;
 
 namespace Content.Client.ADT.Options.UI;
 
-public sealed class StorageSizePreview : Control
+public sealed class StorageSizePreview : BoxContainer
 {
-    private const float PreviewWidth = 220f;
-    private const float CellSize = 32f;
-    private const float PlayerRadius = 3f;
+    private const float SidebarWidth = 32f;
 
-    private static readonly Vector2 HotbarSize = new(640f, 70f);
-    private static readonly Vector2i FullStorageSize = new(20, 10);
+    private static readonly Vector2 SpriteScale = new(2f, 2f);
+    private static readonly Color TileColor = Color.FromHex("#222222");
 
-    private static readonly Color ScreenColor = Color.FromHex("#101014");
-    private static readonly Color HotbarColor = Color.FromHex("#3a3a46");
-    private static readonly Color FullStorageColor = Color.FromHex("#ffffff").WithAlpha(0.08f);
-    private static readonly Color SidebarColor = Color.FromHex("#4a4a4a");
-    private static readonly Color CellColor = Color.FromHex("#8a8a8a");
-    private static readonly Color PlayerColor = Color.FromHex("#5fd35f");
-
-    public Vector2i WindowSize;
-
-    protected override Vector2 MeasureOverride(Vector2 availableSize)
+    private readonly GridContainer _sidebar = new()
     {
-        var screen = UserInterfaceManager.WindowRoot.Size;
-        if (screen.X <= 0f || screen.Y <= 0f)
-            return Vector2.Zero;
+        HSeparationOverride = 0,
+        VSeparationOverride = 0,
+        Columns = 1,
+    };
 
-        return new Vector2(PreviewWidth, PreviewWidth * screen.Y / screen.X);
+    private readonly GridContainer _tiles = new()
+    {
+        HSeparationOverride = 0,
+        VSeparationOverride = 0,
+    };
+
+    private readonly VScrollBar _verticalScroll = new()
+    {
+        ReservesSpace = false,
+        MouseFilter = MouseFilterMode.Ignore,
+    };
+
+    private readonly HScrollBar _horizontalScroll = new()
+    {
+        ReservesSpace = false,
+        MouseFilter = MouseFilterMode.Ignore,
+        Margin = new Thickness(SidebarWidth, 0f, 0f, 0f),
+    };
+
+    private Vector2i _windowSize;
+    private bool _opaque;
+
+    public StorageSizePreview()
+    {
+        Orientation = LayoutOrientation.Vertical;
+
+        AddChild(new BoxContainer
+        {
+            Orientation = LayoutOrientation.Horizontal,
+            Children =
+            {
+                _sidebar,
+                _tiles,
+                _verticalScroll,
+            },
+        });
+        AddChild(_horizontalScroll);
     }
 
-    protected override void Draw(DrawingHandleScreen handle)
+    public void SetWindow(Vector2i size, bool opaque)
     {
-        base.Draw(handle);
-
-        var screen = UserInterfaceManager.WindowRoot.Size;
-        if (screen.X <= 0f || screen.Y <= 0f)
+        if (size == _windowSize && opaque == _opaque)
             return;
 
-        var scale = PixelWidth / screen.X;
-        var size = new Vector2(PixelWidth, PixelHeight);
-        handle.DrawRect(UIBox2.FromDimensions(Vector2.Zero, size), ScreenColor);
-
-        var hotbar = HotbarSize * scale;
-        var bottom = size.Y - hotbar.Y;
-        handle.DrawRect(UIBox2.FromDimensions(new Vector2((size.X - hotbar.X) / 2f, bottom), hotbar), HotbarColor);
-
-        var cell = CellSize * scale;
-        handle.DrawRect(GetStorageBox(FullStorageSize, cell, size.X, bottom), FullStorageColor);
-        DrawWindow(handle, GetStorageBox(WindowSize, cell, size.X, bottom), cell);
-
-        handle.DrawCircle(size / 2f, PlayerRadius * UIScale, PlayerColor);
+        _windowSize = size;
+        _opaque = opaque;
+        Rebuild();
     }
 
-    private void DrawWindow(DrawingHandleScreen handle, UIBox2 box, float cell)
+    protected override void OnThemeUpdated()
     {
-        handle.DrawRect(box, SidebarColor);
+        base.OnThemeUpdated();
+        Rebuild();
+    }
 
-        for (var x = 0; x < WindowSize.X; x++)
+    private void Rebuild()
+    {
+        if (_windowSize.X <= 0 || _windowSize.Y <= 0)
+            return;
+
+        var full = new Vector2i(StorageUIController.MaxCompactColumns, StorageUIController.MaxCompactRows);
+        var last = _windowSize.Y - 1;
+
+        _sidebar.RemoveAllChildren();
+        for (var y = 0; y <= last; y++)
         {
-            for (var y = 0; y < WindowSize.Y; y++)
-            {
-                var position = new Vector2(box.Left + (x + 1) * cell, box.Top + y * cell);
-                handle.DrawRect(UIBox2.FromDimensions(position, new Vector2(cell - 1f, cell - 1f)), CellColor);
-            }
+            var part = y == 0 ? "sidebar_top" : y == last ? "sidebar_bottom" : "sidebar_mid";
+            _sidebar.AddChild(CreateSprite(GetSprite(part)));
         }
+
+        _sidebar.GetChild(0).AddChild(CreateSprite(GetSprite("exit")));
+        if (_windowSize != full)
+            _sidebar.GetChild(last).AddChild(CreateSprite(Theme.ResolveTexture(StorageWindow.ExpandTexturePath)));
+
+        _tiles.RemoveAllChildren();
+        _tiles.Columns = _windowSize.X;
+        var tile = GetSprite(_opaque ? "tile_empty_opaque" : "tile_empty");
+        for (var i = 0; i < _windowSize.X * _windowSize.Y; i++)
+        {
+            var sprite = CreateSprite(tile);
+            sprite.ModulateSelfOverride = TileColor;
+            _tiles.AddChild(sprite);
+        }
+
+        StorageWindow.SetScrollRange(_verticalScroll, _windowSize.Y, full.Y);
+        StorageWindow.SetScrollRange(_horizontalScroll, _windowSize.X, full.X);
     }
 
-    private static UIBox2 GetStorageBox(Vector2i cells, float cell, float width, float bottom)
+    private Texture? GetSprite(string name)
     {
-        var size = new Vector2((cells.X + 1) * cell, cells.Y * cell);
-        return UIBox2.FromDimensions(new Vector2((width - size.X) / 2f, bottom - size.Y), size);
+        return Theme.ResolveTextureOrNull($"Storage/{name}")?.Texture;
+    }
+
+    private static TextureRect CreateSprite(Texture? texture)
+    {
+        return new TextureRect
+        {
+            Texture = texture,
+            TextureScale = SpriteScale,
+        };
     }
 }

@@ -14,7 +14,9 @@ public sealed partial class StorageUIController
     public bool CompactLargeStorage => _configuration.GetCVar(ADTCCVars.CompactLargeStorage);
 
     public Vector2i CompactStorageSize => new(
-        Math.Clamp(_configuration.GetCVar(ADTCCVars.CompactStorageColumns), MinCompactColumns, MaxCompactColumns),
+        _configuration.GetCVar(ADTCCVars.CompactStorageFullWidth)
+            ? int.MaxValue
+            : Math.Clamp(_configuration.GetCVar(ADTCCVars.CompactStorageColumns), MinCompactColumns, MaxCompactColumns),
         Math.Clamp(_configuration.GetCVar(ADTCCVars.CompactStorageRows), MinCompactRows, MaxCompactRows));
 
     public void ScrollUnderGhost(ItemGridPiece ghost, GUIMouseWheelEventArgs args)

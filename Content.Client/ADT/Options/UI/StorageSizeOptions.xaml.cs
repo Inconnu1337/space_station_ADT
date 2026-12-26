@@ -6,6 +6,7 @@ using Robust.Client.UserInterface;
 using Robust.Client.UserInterface.Controls;
 using Robust.Client.UserInterface.XAML;
 using Robust.Shared.Configuration;
+using Robust.Shared.Timing;
 
 namespace Content.Client.ADT.Options.UI;
 
@@ -16,6 +17,8 @@ public sealed partial class StorageSizeOptions : Control
 
     [Dependency] private IConfigurationManager _cfg = default!;
 
+    private CheckBox? _opaqueToggle;
+
     public StorageSizeOptions()
     {
         RobustXamlLoader.Load(this);
@@ -25,9 +28,12 @@ public sealed partial class StorageSizeOptions : Control
         RowsSlider.NameLabel.MinWidth = SliderTitleWidth;
     }
 
-    public void AddOptions(OptionsTabControlRow row, CheckBox toggle)
+    public void AddOptions(OptionsTabControlRow row, CheckBox toggle, CheckBox opaqueToggle)
     {
+        _opaqueToggle = opaqueToggle;
+
         row.AddOption(new OptionCompactStorage(row, _cfg, toggle, this));
+        row.AddOptionCheckBox(ADTCCVars.CompactStorageFullWidth, FullWidthCheckBox);
         row.AddOptionSlider(
             ADTCCVars.CompactStorageColumns,
             ColumnsSlider,
@@ -38,15 +44,18 @@ public sealed partial class StorageSizeOptions : Control
             RowsSlider,
             StorageUIController.MinCompactRows,
             StorageUIController.MaxCompactRows);
-
-        ColumnsSlider.Slider.OnValueChanged += _ => UpdatePreview();
-        RowsSlider.Slider.OnValueChanged += _ => UpdatePreview();
-        UpdatePreview();
     }
 
-    private void UpdatePreview()
+    protected override void FrameUpdate(FrameEventArgs args)
     {
-        Preview.WindowSize = new Vector2i((int) ColumnsSlider.Slider.Value, (int) RowsSlider.Slider.Value);
+        base.FrameUpdate(args);
+
+        var fullWidth = FullWidthCheckBox.Pressed;
+        ColumnsSlider.Visible = !fullWidth;
+        ScrollHint.Visible = !fullWidth;
+
+        var columns = fullWidth ? StorageUIController.MaxCompactColumns : (int) ColumnsSlider.Slider.Value;
+        Preview.SetWindow(new Vector2i(columns, (int) RowsSlider.Slider.Value), _opaqueToggle is { Pressed: true });
     }
 
     private sealed class OptionCompactStorage : BaseOptionCVar<bool>
